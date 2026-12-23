@@ -1,7 +1,10 @@
+import logging
 from contextlib import suppress
 from typing import Generic, Optional, TypeVar
 
 from ..definitions.interfaces import IBackend, IDenkoviRelayBoard
+
+_logger = logging.getLogger(__name__)
 
 BackendT = TypeVar("BackendT", bound=IBackend)
 
@@ -24,12 +27,23 @@ class _DenkoviRelayBoardBase(IDenkoviRelayBoard, Generic[BackendT]):
         if self.backend is not None:
             raise RuntimeError("Backend is already connected")
         backend = self._backend_inst
+        try:
+            backend.open(
+                device_address=self._device_address,
+                serial_number=self._serial_number,
+                timeout=self._timeout,
+            )
+            self._initialize_backend(backend)
+        except Exception:
+            try:
+                backend.close()
+            except Exception:
+                _logger.exception("Failed to close backend after connection failure")
+            raise
         self.backend = backend
-        backend.open(
-            device_address=self._device_address,
-            serial_number=self._serial_number,
-            timeout=self._timeout,
-        )
+
+    def _initialize_backend(self, backend: BackendT) -> None:
+        pass
 
     def close(self) -> None:
         if self.backend is not None:

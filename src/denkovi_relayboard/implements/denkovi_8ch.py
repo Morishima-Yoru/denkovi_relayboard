@@ -20,9 +20,8 @@ class DenkoviRelayBoard8Ch(_DenkoviRelayBoardBase[AcceptableBackendT]):
     ) -> None:
         super().__init__(backend, device_address, serial_number, timeout)
 
-    def connect(self) -> None:
-        super().connect()
-        self._backend_inst.set_bit_mode(self.BIT_MASK, self.FT_SYNCHRONOUS_BIT_BANG_MODE)
+    def _initialize_backend(self, backend: AcceptableBackendT) -> None:
+        backend.set_bit_mode(self.BIT_MASK, self.FT_SYNCHRONOUS_BIT_BANG_MODE)
 
     def get_serial_number(self) -> str:
         if self.backend is None:

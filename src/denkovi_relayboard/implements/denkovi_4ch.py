@@ -107,9 +107,8 @@ class DenkoviRelayBoard4ChFT422(_DenkoviRelayBoardBase[FTD2XXBackend]):
     ) -> None:
         super().__init__(backend, device_address, serial_number, timeout)
 
-    def connect(self) -> None:
-        super().connect()
-        self._backend_inst.set_bit_mode(self.BIT_MASK, self.FT_SYNCHRONOUS_BIT_BANG_MODE)
+    def _initialize_backend(self, backend: FTD2XXBackend) -> None:
+        backend.set_bit_mode(self.BIT_MASK, self.FT_SYNCHRONOUS_BIT_BANG_MODE)
 
     def get_serial_number(self) -> str:
         if self.backend is None:
