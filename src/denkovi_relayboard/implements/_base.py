@@ -1,12 +1,17 @@
 import logging
 from contextlib import suppress
-from typing import Generic, Optional, TypeVar
+from typing import Generic, Optional, TypeVar, Union
 
+from ..backends import FTD2XXBackend, PyFtdiBackend
 from ..definitions.interfaces import IBackend, IDenkoviRelayBoard
 
 _logger = logging.getLogger(__name__)
 
 BackendT = TypeVar("BackendT", bound=IBackend)
+BitBangBackendT = TypeVar(
+    "BitBangBackendT",
+    bound=Union[FTD2XXBackend, PyFtdiBackend],
+)
 
 
 class _DenkoviRelayBoardBase(IDenkoviRelayBoard, Generic[BackendT]):
@@ -53,3 +58,14 @@ class _DenkoviRelayBoardBase(IDenkoviRelayBoard, Generic[BackendT]):
     def __del__(self) -> None:
         with suppress(Exception):
             self.close()
+
+
+class _BitBangRelayBoardBase(
+    _DenkoviRelayBoardBase[BitBangBackendT],
+    Generic[BitBangBackendT],
+):
+    FT_SYNCHRONOUS_BIT_BANG_MODE = 0x04
+    BIT_MASK = 0xFF
+
+    def _initialize_backend(self, backend: BitBangBackendT) -> None:
+        backend.set_bit_mode(self.BIT_MASK, self.FT_SYNCHRONOUS_BIT_BANG_MODE)

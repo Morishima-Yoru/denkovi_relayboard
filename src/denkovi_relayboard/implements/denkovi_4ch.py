@@ -2,7 +2,7 @@ from typing import List, Optional, Set, Tuple
 
 from ..backends import MCP2200Backend, FTD2XXBackend
 from ..definitions.exceptions import DenkoviRelayBoardStateOverflowException
-from ._base import _DenkoviRelayBoardBase
+from ._base import _BitBangRelayBoardBase, _DenkoviRelayBoardBase
 
 
 class DenkoviRelayBoard4ChMCP2200(_DenkoviRelayBoardBase[MCP2200Backend]):
@@ -94,10 +94,7 @@ class DenkoviRelayBoard4ChMCP2200(_DenkoviRelayBoardBase[MCP2200Backend]):
         return 4
 
 
-class DenkoviRelayBoard4ChFT422(_DenkoviRelayBoardBase[FTD2XXBackend]):
-    FT_SYNCHRONOUS_BIT_BANG_MODE = 0x04
-    BIT_MASK = 0xFF
-
+class DenkoviRelayBoard4ChFT422(_BitBangRelayBoardBase[FTD2XXBackend]):
     def __init__(
         self,
         backend: FTD2XXBackend,
@@ -106,9 +103,6 @@ class DenkoviRelayBoard4ChFT422(_DenkoviRelayBoardBase[FTD2XXBackend]):
         timeout: int = 5000,
     ) -> None:
         super().__init__(backend, device_address, serial_number, timeout)
-
-    def _initialize_backend(self, backend: FTD2XXBackend) -> None:
-        backend.set_bit_mode(self.BIT_MASK, self.FT_SYNCHRONOUS_BIT_BANG_MODE)
 
     def get_serial_number(self) -> str:
         if self.backend is None:

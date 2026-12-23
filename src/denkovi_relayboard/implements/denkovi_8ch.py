@@ -2,15 +2,12 @@ from typing import List, Optional, Set, Tuple, Union
 
 from ..backends import FTD2XXBackend, PyFtdiBackend
 from ..definitions.exceptions import DenkoviRelayBoardStateOverflowException
-from ._base import _DenkoviRelayBoardBase
+from ._base import _BitBangRelayBoardBase
 
 AcceptableBackendT = Union[FTD2XXBackend, PyFtdiBackend]
 
 
-class DenkoviRelayBoard8Ch(_DenkoviRelayBoardBase[AcceptableBackendT]):
-    FT_SYNCHRONOUS_BIT_BANG_MODE = 0x04
-    BIT_MASK = 0xFF
-
+class DenkoviRelayBoard8Ch(_BitBangRelayBoardBase[AcceptableBackendT]):
     def __init__(
         self,
         backend: AcceptableBackendT,
@@ -19,9 +16,6 @@ class DenkoviRelayBoard8Ch(_DenkoviRelayBoardBase[AcceptableBackendT]):
         timeout: int = 5000,
     ) -> None:
         super().__init__(backend, device_address, serial_number, timeout)
-
-    def _initialize_backend(self, backend: AcceptableBackendT) -> None:
-        backend.set_bit_mode(self.BIT_MASK, self.FT_SYNCHRONOUS_BIT_BANG_MODE)
 
     def get_serial_number(self) -> str:
         if self.backend is None:
