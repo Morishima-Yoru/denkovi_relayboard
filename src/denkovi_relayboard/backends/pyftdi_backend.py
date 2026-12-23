@@ -109,8 +109,8 @@ class PyFtdiBackend(IBackend):
             stopbit=self.__STOP_BITS_NAME_MAP[DEFAULT_STOP_BITS],
             parity=self.__PARITY_NAME_MAP[DEFAULT_PARITY],
         )
-        self.ftdi.timeouts = (self.timeout, self.timeout)
         self.timeout = timeout
+        self.ftdi.timeouts = (self.timeout, self.timeout)
 
         # HACK: Send dummy byte to awake the board, otherwise it will not respond in the first time.
         self.ftdi.write_data(b"\x00")
