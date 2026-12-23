@@ -1,12 +1,11 @@
-from contextlib import suppress
 from typing import List, Optional, Set, Tuple
 
 from ..backends import MCP2200Backend, FTD2XXBackend
 from ..definitions.exceptions import DenkoviRelayBoardStateOverflowException
-from ..definitions.interfaces import IDenkoviRelayBoard
+from ._base import _DenkoviRelayBoardBase
 
 
-class DenkoviRelayBoard4ChMCP2200(IDenkoviRelayBoard):
+class DenkoviRelayBoard4ChMCP2200(_DenkoviRelayBoardBase[MCP2200Backend]):
     READ_ALL_OPCODE = 0x80
     SET_CLEAR_OUT_OPCODE = 0x08
     IO_PORT_VAL_BMAP_IDX = 10
@@ -18,21 +17,7 @@ class DenkoviRelayBoard4ChMCP2200(IDenkoviRelayBoard):
         serial_number: Optional[str] = None,
         timeout: int = 5000,
     ) -> None:
-        self._backend_inst = backend
-        self._device_address = device_address
-        self._serial_number = serial_number
-        self._timeout = timeout
-        self.backend: Optional[MCP2200Backend] = None
-
-    def connect(self) -> None:
-        if self.backend is not None:
-            raise RuntimeError("Backend is already connected")
-        self.backend = self._backend_inst
-        self.backend.open(
-            device_address=self._device_address,
-            serial_number=self._serial_number,
-            timeout=self._timeout,
-        )
+        super().__init__(backend, device_address, serial_number, timeout)
 
     def get_serial_number(self) -> str:
         if self.backend is None:
@@ -103,21 +88,12 @@ class DenkoviRelayBoard4ChMCP2200(IDenkoviRelayBoard):
         if any(state < 1 or state > 4 for state in states):
             raise DenkoviRelayBoardStateOverflowException(4)
 
-    def close(self) -> None:
-        if self.backend is not None:
-            self.backend.close()
-            self.backend = None
-
-    def __del__(self) -> None:
-        with suppress(Exception):
-            self.close()
-
     @property
     def max_channel(self) -> int:
         return 4
 
 
-class DenkoviRelayBoard4ChFT422(IDenkoviRelayBoard):
+class DenkoviRelayBoard4ChFT422(_DenkoviRelayBoardBase[FTD2XXBackend]):
     FT_SYNCHRONOUS_BIT_BANG_MODE = 0x04
     BIT_MASK = 0xFF
 
@@ -128,22 +104,11 @@ class DenkoviRelayBoard4ChFT422(IDenkoviRelayBoard):
         serial_number: Optional[str] = None,
         timeout: int = 5000,
     ) -> None:
-        self._backend_inst = backend
-        self._device_address = device_address
-        self._serial_number = serial_number
-        self._timeout = timeout
-        self.backend: Optional[FTD2XXBackend] = None
+        super().__init__(backend, device_address, serial_number, timeout)
 
     def connect(self) -> None:
-        if self.backend is not None:
-            raise RuntimeError("Backend is already connected")
-        self.backend = self._backend_inst
-        self.backend.open(
-            device_address=self._device_address,
-            serial_number=self._serial_number,
-            timeout=self._timeout,
-        )
-        self.backend.set_bit_mode(self.BIT_MASK, self.FT_SYNCHRONOUS_BIT_BANG_MODE)
+        super().connect()
+        self._backend_inst.set_bit_mode(self.BIT_MASK, self.FT_SYNCHRONOUS_BIT_BANG_MODE)
 
     def get_serial_number(self) -> str:
         if self.backend is None:
@@ -201,15 +166,6 @@ class DenkoviRelayBoard4ChFT422(IDenkoviRelayBoard):
             raise RuntimeError("Backend is not open")
         states_ = self.backend.get_bit_mode()
         return tuple(states_ & (1 << i) != 0 for i in range(8))
-
-    def close(self) -> None:
-        if self.backend is not None:
-            self.backend.close()
-            self.backend = None
-
-    def __del__(self) -> None:
-        with suppress(Exception):
-            self.close()
 
     def __integrity_check(self, states: Set[int]) -> None:
         if any(state < 1 or state > 4 for state in states):

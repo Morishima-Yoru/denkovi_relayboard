@@ -1,13 +1,13 @@
-from contextlib import suppress
 from typing import List, Optional, Set, Tuple, Union
+
 from ..backends import FTD2XXBackend, VCPBackend, PyFtdiBackend
 from ..definitions.exceptions import DenkoviRelayBoardStateOverflowException
-from ..definitions.interfaces import IDenkoviRelayBoard
+from ._base import _DenkoviRelayBoardBase
 
 AcceptableBackendT = Union[FTD2XXBackend, VCPBackend, PyFtdiBackend]
 
 
-class DenkoviRelayBoard16Ch(IDenkoviRelayBoard):
+class DenkoviRelayBoard16Ch(_DenkoviRelayBoardBase[AcceptableBackendT]):
     """
     Denkovi 16CH implementation
     """
@@ -28,21 +28,7 @@ class DenkoviRelayBoard16Ch(IDenkoviRelayBoard):
         serial_number: Optional[str] = None,
         timeout: int = 5000,
     ) -> None:
-        self._backend_inst = backend
-        self._device_address = device_address
-        self._serial_number = serial_number
-        self._timeout = timeout
-        self.backend: Optional[AcceptableBackendT] = None
-
-    def connect(self) -> None:
-        if self.backend is not None:
-            raise RuntimeError("Backend is already connected")
-        self.backend = self._backend_inst
-        self.backend.open(
-            device_address=self._device_address,
-            serial_number=self._serial_number,
-            timeout=self._timeout,
-        )
+        super().__init__(backend, device_address, serial_number, timeout)
 
     def set_all_states_on(self) -> None:
         if self.backend is None:
@@ -141,15 +127,6 @@ class DenkoviRelayBoard16Ch(IDenkoviRelayBoard):
         if self.backend is None:
             raise RuntimeError("Backend is not open")
         return self.backend.get_serial_number()
-
-    def close(self) -> None:
-        if self.backend is not None:
-            self.backend.close()
-            self.backend = None
-
-    def __del__(self) -> None:
-        with suppress(Exception):
-            self.close()
 
     @property
     def max_channel(self) -> int:
