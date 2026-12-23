@@ -35,19 +35,13 @@ def main() -> None:
                 # Case: --relay (empty) or not provided.
                 # If relays is empty, we should turn all off.
                 print("No relays specified. Turning ALL relays OFF.")
-                try:
-                    board.set_all_states_off()
-                    print("All relays turned OFF.")
-                except Exception as e:
-                    print(f"Failed to turn off relays: {e}")
+                board.set_all_states_off()
+                print("All relays turned OFF.")
             else:
                 action_str = "OFF" if args.off else "ON"
                 print(f"Turning {action_str} relays: {relays}")
-                try:
-                    board.set_clear_state(logic, *relays)
-                    print("Command sent successfully.")
-                except Exception as e:
-                    print(f"Failed to set relay state: {e}")
+                board.set_clear_state(logic, *relays)
+                print("Command sent successfully.")
         finally:
             board.close()
 
