@@ -81,7 +81,7 @@ class IDenkoviRelayBoard(ABC):
         Get the state of the relay board.
 
         Args:
-            addr (int): The address of the relay board.
+            addr (int): The channel address, from 1 through ``max_channel``.
 
         Returns:
             bool: The state of the relay board.
@@ -94,10 +94,10 @@ class IDenkoviRelayBoard(ABC):
     @abstractmethod
     def get_all_states(self) -> Tuple[bool, ...]:
         """
-        Get all states of the relay board.
+        Get the state of every relay channel.
 
         Returns:
-            tuple[bool, ...]: All states of the relay board.
+            tuple[bool, ...]: One state for each channel, from 1 through ``max_channel``.
 
         Raises:
             RuntimeError: If the backend is not open.

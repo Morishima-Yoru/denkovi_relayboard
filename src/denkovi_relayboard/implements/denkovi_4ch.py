@@ -68,6 +68,7 @@ class DenkoviRelayBoard4ChMCP2200(_DenkoviRelayBoardBase[MCP2200Backend]):
     def get_state(self, addr: int) -> bool:
         if self.backend is None:
             raise RuntimeError("Backend is not open")
+        self.__integrity_check({addr})
         return self.get_all_states()[addr - 1]
 
     def get_all_states(self) -> Tuple[bool, ...]:
@@ -130,14 +131,14 @@ class DenkoviRelayBoard4ChFT422(_DenkoviRelayBoardBase[FTD2XXBackend]):
             raise RuntimeError("Backend is not open")
         addr_ = set(addr)
         self.__integrity_check(addr_)
-        original_states: Tuple[bool, ...] = self.get_all_states()
-        target_states: List[bool] = list(original_states)
+        states: int = self.backend.get_bit_mode()
         for itr in addr_:
-            target_states[itr - 1] = logic
-        encoded_states: bytes = bytes(
-            [sum(1 << i for i in range(8) if target_states[i])]
-        )
-        self.backend.write(encoded_states)
+            mask: int = 1 << (itr - 1)
+            if logic:
+                states |= mask
+            else:
+                states &= ~mask
+        self.backend.write(bytes([states]))
 
     def set_clear_state(self, logic: bool, *addr: int) -> None:
         if self.backend is None:
@@ -159,13 +160,14 @@ class DenkoviRelayBoard4ChFT422(_DenkoviRelayBoardBase[FTD2XXBackend]):
     def get_state(self, addr: int) -> bool:
         if self.backend is None:
             raise RuntimeError("Backend is not open")
+        self.__integrity_check({addr})
         return self.backend.get_bit_mode() & (1 << (addr - 1)) != 0
 
     def get_all_states(self) -> Tuple[bool, ...]:
         if self.backend is None:
             raise RuntimeError("Backend is not open")
         states_ = self.backend.get_bit_mode()
-        return tuple(states_ & (1 << i) != 0 for i in range(8))
+        return tuple(states_ & (1 << i) != 0 for i in range(self.max_channel))
 
     def __integrity_check(self, states: Set[int]) -> None:
         if any(state < 1 or state > 4 for state in states):
