@@ -1,5 +1,7 @@
-from typing import List, Optional
 import logging
+import sys
+from typing import List, Optional, Tuple
+
 import serial.tools.list_ports
 
 from ..definitions.interfaces import IBackend
@@ -14,6 +16,7 @@ from ..ftd2xx_python.definitions.namespace import (
     FTBaudRates,
     FTStopBits,
 )
+from ..ftd2xx_python.definitions.structures import FTDeviceListInfoNodeStruct
 from ..definitions.structures import DiscoveredDevice
 
 _logger = logging.getLogger(__name__)
@@ -59,10 +62,11 @@ class FTD2XXBackend(IBackend):
 
         if device_address is None:
             assert serial_number is not None
-            self.serial_number = self.__get_actual_serial_number(serial_number)
+            ftdi_devices = self.wrapper.get_devices_info()
+            self.serial_number = self.__get_actual_serial_number(serial_number, ftdi_devices)
             if self.serial_number is None:
                 raise ValueError(f"No FTDI device found with serial number {serial_number}")
-            self.port = self.__get_port_by_serial_number(self.serial_number)
+            self.port = self.__get_port_by_serial_number(self.serial_number, ftdi_devices)
         else:
             self.port = device_address
             self.serial_number = self.__get_serial_number_by_port(self.port)
@@ -180,7 +184,7 @@ class FTD2XXBackend(IBackend):
                 devices.append(DiscoveredDevice(
                     backend="ftd2xx",
                     serial_number=info.serial_number,
-                    device_address=cls.__get_port_by_serial_number(info.serial_number),
+                    device_address=cls.__get_port_by_serial_number(info.serial_number, info_list),
                 ))
         except Exception as e:
             _logger.warning(f"Failed to list FTD2XX devices: {e}")
@@ -201,12 +205,10 @@ class FTD2XXBackend(IBackend):
         if target_port_info is None or target_port_info.serial_number is None:
             raise ValueError(f"Port {port} not found in available COM ports")
 
-        matching_serial_number = None
-        for ftdi_device in ftdi_devices:
-            if ftdi_device.serial_number == target_port_info.serial_number[:-1]:
-                matching_serial_number = ftdi_device.serial_number
-                break
-
+        matching_serial_number = self.__get_actual_serial_number(
+            target_port_info.serial_number,
+            ftdi_devices,
+        )
         if matching_serial_number is None:
             raise ValueError(
                 f"No FTDI device found with serial number {target_port_info.serial_number} for port {port}"
@@ -215,14 +217,36 @@ class FTD2XXBackend(IBackend):
         self._open_by_serial_number(matching_serial_number)
 
     @staticmethod
-    def __get_port_by_serial_number(serial_number: str) -> Optional[str]:
+    def __get_port_by_serial_number(
+        serial_number: str,
+        ftdi_devices: Tuple[FTDeviceListInfoNodeStruct, ...],
+    ) -> Optional[str]:
         devices_info = serial.tools.list_ports.comports()
+        serial_number_lower = serial_number.lower()
+
+        for device_info in devices_info:
+            if (
+                device_info.serial_number is not None
+                and device_info.serial_number.lower() == serial_number_lower
+            ):
+                return device_info.device
+
+        if sys.platform != "win32":
+            return None
+
+        ftdi_serial_numbers = {device.serial_number.lower() for device in ftdi_devices}
+        if serial_number_lower not in ftdi_serial_numbers:
+            return None
+
         for device_info in devices_info:
             if device_info.serial_number is None:
                 continue
-            # Note: In Windows, the serial number have redundant char 'A'
-            # To remove the last char 'A' from the serial number before parsing.
-            if device_info.serial_number.lower()[:-1] == serial_number.lower():
+            port_serial_number = device_info.serial_number.lower()
+            if (
+                port_serial_number.endswith("a")
+                and port_serial_number[:-1] == serial_number_lower
+                and port_serial_number not in ftdi_serial_numbers
+            ):
                 return device_info.device
         return None
 
@@ -231,16 +255,25 @@ class FTD2XXBackend(IBackend):
         for device_info in devices_info:
             if device_info.device.lower() == port.lower():
                 assert device_info.serial_number is not None
-                return self.__get_actual_serial_number(device_info.serial_number[:-1])
+                ftdi_devices = self.wrapper.get_devices_info()
+                return self.__get_actual_serial_number(device_info.serial_number, ftdi_devices)
         return None
 
-    def __get_actual_serial_number(self, serial_number: str) -> Optional[str]:
-        # Note: In Windows, the serial number is case insensitive
-        # but in FTDI, it is case sensitive.
-        # To find the actual serial number of the FTDI device, we need to traverse with case insensitive.
-        ftdi_devices = self.wrapper.get_devices_info()
-
+    def __get_actual_serial_number(
+        self,
+        serial_number: str,
+        ftdi_devices: Tuple[FTDeviceListInfoNodeStruct, ...],
+    ) -> Optional[str]:
+        serial_number_lower = serial_number.lower()
         for ftdi_device in ftdi_devices:
-            if ftdi_device.serial_number.lower() == serial_number.lower():
+            if ftdi_device.serial_number.lower() == serial_number_lower:
+                return ftdi_device.serial_number
+
+        if sys.platform != "win32" or not serial_number_lower.endswith("a"):
+            return None
+
+        serial_number_without_suffix = serial_number_lower[:-1]
+        for ftdi_device in ftdi_devices:
+            if ftdi_device.serial_number.lower() == serial_number_without_suffix:
                 return ftdi_device.serial_number
         return None
