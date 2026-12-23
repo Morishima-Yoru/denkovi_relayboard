@@ -2,13 +2,17 @@ import logging
 from typing import List, Optional
 
 import serial.tools.list_ports
-from .. import hid
+from typing_extensions import Final
 
+from .. import hid
 from ..definitions.constants import MCP2200_PID, MCP_VID
 from ..definitions.interfaces import IBackend
 from ..definitions.structures import DiscoveredDevice
 
 _logger = logging.getLogger(__name__)
+
+# The 4-channel MCP2200 protocol uses 16-byte response frames.
+_DEFAULT_READ_SIZE: Final[int] = 16
 
 
 class MCP2200Backend(IBackend):
@@ -94,7 +98,8 @@ class MCP2200Backend(IBackend):
         Read data from MCP2200 backend.
 
         Args:
-            size (Optional[int]): The size of the data to read.
+            size (Optional[int]): The size of the data to read. Defaults to the 16-byte
+                relay-board response frame.
 
         Returns:
             bytes: The data read from the MCP2200 backend.
@@ -104,7 +109,8 @@ class MCP2200Backend(IBackend):
         """
         if self.hid_device is None:
             raise RuntimeError("Device is not open")
-        data = self.hid_device.read(size, timeout=self.timeout)  # type: ignore
+        read_size = size if size is not None else _DEFAULT_READ_SIZE
+        data = self.hid_device.read(read_size, timeout=self.timeout)  # type: ignore
         _logger.debug(f"Read {len(data)} bytes, content: {data!r}")
         return data
 
