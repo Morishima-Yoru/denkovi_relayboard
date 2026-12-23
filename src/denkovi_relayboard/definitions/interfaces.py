@@ -81,7 +81,7 @@ class IDenkoviRelayBoard(ABC):
         Get the state of the relay board.
 
         Args:
-            addr (int): The address of the relay board.
+            addr (int): The channel address, from 1 through ``max_channel``.
 
         Returns:
             bool: The state of the relay board.
@@ -94,10 +94,10 @@ class IDenkoviRelayBoard(ABC):
     @abstractmethod
     def get_all_states(self) -> Tuple[bool, ...]:
         """
-        Get all states of the relay board.
+        Get the state of every relay channel.
 
         Returns:
-            tuple[bool, ...]: All states of the relay board.
+            tuple[bool, ...]: One state for each channel, from 1 through ``max_channel``.
 
         Raises:
             RuntimeError: If the backend is not open.
@@ -142,7 +142,7 @@ class IBackend(ABC):
         Args:
             device_address (str | None, optional): The device address. Defaults to None.
             serial_number (str | None, optional): The serial number. Defaults to None.
-            timeout (int, optional): The timeout. Defaults to 5000.
+            timeout (int, optional): The timeout in milliseconds. Defaults to 5000.
 
         Raises:
             ValueError: If either device_address or serial_number must be provided.

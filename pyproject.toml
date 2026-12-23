@@ -1,6 +1,6 @@
 [project]
 name = "denkovi-relayboard"
-version = "0.0.0"
+version = "0.0.1"
 description = "Control Denkovi USB relay boards via FTDI / HID backends"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -59,4 +59,4 @@ extend-ignore = [
     "F401", 
     "F821",
 ]
-exclude = [".git", "__pycache__", "build", "dist", ".eggs", ".venv", ".demo", hid]
+exclude = [".git", "__pycache__", "build", "dist", ".eggs", ".venv", ".demo", "hid"]

@@ -1,16 +1,13 @@
-from contextlib import suppress
 from typing import List, Optional, Set, Tuple, Union
-from ..definitions.exceptions import DenkoviRelayBoardStateOverflowException
-from ..definitions.interfaces import IDenkoviRelayBoard
+
 from ..backends import FTD2XXBackend, PyFtdiBackend
+from ..definitions.exceptions import DenkoviRelayBoardStateOverflowException
+from ._base import _BitBangRelayBoardBase
 
 AcceptableBackendT = Union[FTD2XXBackend, PyFtdiBackend]
 
 
-class DenkoviRelayBoard8Ch(IDenkoviRelayBoard):
-    FT_SYNCHRONOUS_BIT_BANG_MODE = 0x04
-    BIT_MASK = 0xFF
-
+class DenkoviRelayBoard8Ch(_BitBangRelayBoardBase[AcceptableBackendT]):
     def __init__(
         self,
         backend: AcceptableBackendT,
@@ -18,22 +15,7 @@ class DenkoviRelayBoard8Ch(IDenkoviRelayBoard):
         serial_number: Optional[str] = None,
         timeout: int = 5000,
     ) -> None:
-        self._backend_inst = backend
-        self._device_address = device_address
-        self._serial_number = serial_number
-        self._timeout = timeout
-        self.backend: Optional[AcceptableBackendT] = None
-
-    def connect(self) -> None:
-        if self.backend is not None:
-            raise RuntimeError("Backend is already connected")
-        self.backend = self._backend_inst
-        self.backend.open(
-            device_address=self._device_address,
-            serial_number=self._serial_number,
-            timeout=self._timeout,
-        )
-        self.backend.set_bit_mode(self.BIT_MASK, self.FT_SYNCHRONOUS_BIT_BANG_MODE)
+        super().__init__(backend, device_address, serial_number, timeout)
 
     def get_serial_number(self) -> str:
         if self.backend is None:
@@ -92,15 +74,6 @@ class DenkoviRelayBoard8Ch(IDenkoviRelayBoard):
             raise RuntimeError("Backend is not open")
         states_ = self.backend.get_bit_mode()
         return tuple(states_ & (1 << i) != 0 for i in range(8))
-
-    def close(self) -> None:
-        if self.backend is not None:
-            self.backend.close()
-            self.backend = None
-
-    def __del__(self) -> None:
-        with suppress(Exception):
-            self.close()
 
     def __integrity_check(self, states: Set[int]) -> None:
         if any(state < 1 or state > 8 for state in states):

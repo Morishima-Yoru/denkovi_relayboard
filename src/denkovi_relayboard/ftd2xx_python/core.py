@@ -338,23 +338,17 @@ class PyFTD2XXWrapper:
             if size == 0:
                 return b""
 
-        rx_p = ct.c_void_p()
-        handle_ = ct.cast(self._handle, ct.POINTER(ct.c_void_p))
+        rx_buffer = ct.create_string_buffer(size)
         bytes_read_: ct.c_uint32 = ct.c_uint32()
         st = self.__FT_Read(
-            handle_,
-            ct.byref(rx_p),  # type: ignore
+            self._handle,
+            rx_buffer,
             ct.c_uint32(size),
-            ct.byref(bytes_read_),  # type: ignore
+            ct.pointer(bytes_read_),
         )
         raise_for_status(st)
 
-        ret_: bytes
-        if rx_p.value:
-            ret_ = rx_p.value.to_bytes(bytes_read_.value, "little")
-        else:
-            ret_ = b"\x00" * bytes_read_.value
-        return ret_
+        return rx_buffer.raw[: bytes_read_.value]
 
     def write(self, data: bytes, bytes_to_write: Optional[int] = None) -> None:
         """
@@ -495,8 +489,8 @@ class PyFTD2XXWrapper:
         )
         self.__FT_Write.restype = ct.c_uint32
         self.__FT_Read.argtypes = (
-            ct.POINTER(ct.c_void_p),
-            ct.POINTER(ct.c_void_p),
+            ct.c_void_p,
+            ct.c_void_p,
             ct.c_uint32,
             ct.POINTER(ct.c_uint32),
         )
@@ -578,8 +572,8 @@ class PyFTD2XXWrapper:
             ]
             self.__FT_Read: Callable[
                 [
-                    ct._Pointer[ct.c_void_p],
-                    ct._Pointer[ct.c_void_p],
+                    ct.c_void_p,
+                    ct.c_void_p,
                     ct.c_uint32,
                     ct._Pointer[ct.c_uint32],
                 ],

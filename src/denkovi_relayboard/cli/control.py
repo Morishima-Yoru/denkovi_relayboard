@@ -26,28 +26,24 @@ def main() -> None:
             serial_number=args.serial_number,
             device_address=args.device_address
         )
-        print(f"Connected. Serial: {board.get_serial_number()}")
-        logic = not args.off
-        relays = args.relay
-        if not relays:
-            # Case: --relay (empty) or not provided.
-            # If relays is empty, we should turn all off.
-            print("No relays specified. Turning ALL relays OFF.")
-            try:
+        try:
+            board.connect()
+            print(f"Connected. Serial: {board.get_serial_number()}")
+            logic = not args.off
+            relays = args.relay
+            if not relays:
+                # Case: --relay (empty) or not provided.
+                # If relays is empty, we should turn all off.
+                print("No relays specified. Turning ALL relays OFF.")
                 board.set_all_states_off()
                 print("All relays turned OFF.")
-            except Exception as e:
-                print(f"Failed to turn off relays: {e}")
-        else:
-            action_str = "OFF" if args.off else "ON"
-            print(f"Turning {action_str} relays: {relays}")
-            try:
+            else:
+                action_str = "OFF" if args.off else "ON"
+                print(f"Turning {action_str} relays: {relays}")
                 board.set_clear_state(logic, *relays)
                 print("Command sent successfully.")
-            except Exception as e:
-                print(f"Failed to set relay state: {e}")
-
-        board.close()
+        finally:
+            board.close()
 
     except Exception as e:
         print(f"Error: {e}")
