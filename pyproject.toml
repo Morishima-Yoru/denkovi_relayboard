@@ -59,4 +59,4 @@ extend-ignore = [
     "F401", 
     "F821",
 ]
-exclude = [".git", "__pycache__", "build", "dist", ".eggs", ".venv", ".demo", hid]
+exclude = [".git", "__pycache__", "build", "dist", ".eggs", ".venv", ".demo", "hid"]
