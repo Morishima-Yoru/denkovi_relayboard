@@ -27,14 +27,14 @@ class VCPBackend(IBackend):
 
     def __init__(self,) -> None:
         self.serial_: Optional[serial.Serial] = None
-        self.timeout: int = 5000
+        self.timeout: Optional[int] = 5000
         self.serial_number: Optional[str] = None
 
     def open(
         self,
         device_address: Optional[str] = None,
         serial_number: Optional[str] = None,
-        timeout: int = 5000,
+        timeout: Optional[int] = 5000,
     ) -> None:
         """
         Open VCP backend.
@@ -42,7 +42,7 @@ class VCPBackend(IBackend):
         Args:
             device_address (Optional[str]): The device address.
             serial_number (Optional[str]): The serial number.
-            timeout (int): The timeout.
+            timeout (Optional[int]): The timeout in milliseconds (default 5000); None disables timeout.
 
         Raises:
             ValueError: If either device_address or serial_number must be provided.
@@ -69,7 +69,7 @@ class VCPBackend(IBackend):
         self.serial_ = serial.Serial(
             port=self.port,
             baudrate=self.baudrate,
-            timeout=self.timeout,
+            timeout=None if self.timeout is None else self.timeout / 1000,
             bytesize=DEFAULT_BYTESIZE,
             parity=self.__PARITY_NAME_MAP[DEFAULT_PARITY],
             stopbits=DEFAULT_STOP_BITS,

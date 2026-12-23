@@ -66,7 +66,7 @@ class RelayBoardFactory:
             board_type (PossibleRelayBoardT): The type of the board.
             device_address (str | None): The address of the device.
             serial_number (str | None): The serial number of the device.
-            timeout (int): The timeout of the device.
+            timeout (int): The timeout in milliseconds. Defaults to 5000.
 
         Returns:
             IDenkoviRelayBoard: A relay board instance. Call ``connect()`` before use.

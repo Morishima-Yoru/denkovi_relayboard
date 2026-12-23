@@ -142,7 +142,7 @@ class IBackend(ABC):
         Args:
             device_address (str | None, optional): The device address. Defaults to None.
             serial_number (str | None, optional): The serial number. Defaults to None.
-            timeout (int, optional): The timeout. Defaults to 5000.
+            timeout (int, optional): The timeout in milliseconds. Defaults to 5000.
 
         Raises:
             ValueError: If either device_address or serial_number must be provided.
