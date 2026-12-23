@@ -47,7 +47,7 @@ class VCPBackend(IBackend):
         Raises:
             ValueError: If either device_address or serial_number must be provided.
             ValueError: If both device_address and serial_number are provided.
-            ValueError: If no port found for serial number.
+            ValueError: If no port is found or multiple ports match the serial number.
             RuntimeError: If failed to open VCP port.
         """
         if bool(device_address) == bool(serial_number):
@@ -173,12 +173,19 @@ class VCPBackend(IBackend):
 
     @staticmethod
     def __get_port_by_serial_number(serial_number: str) -> Optional[str]:
-        for port in serial.tools.list_ports.comports():
-            if port.serial_number is None:
-                continue
-            if serial_number.lower() in port.serial_number.lower():
-                return port.device
-        return None
+        target_serial = serial_number.casefold()
+        matching_ports = [
+            port
+            for port in serial.tools.list_ports.comports()
+            if port.serial_number is not None
+            and port.serial_number.casefold() == target_serial
+        ]
+        if len(matching_ports) > 1:
+            devices = ", ".join(port.device for port in matching_ports)
+            raise ValueError(
+                f"Multiple ports found for serial number {serial_number}: {devices}"
+            )
+        return matching_ports[0].device if matching_ports else None
 
     @staticmethod
     def __get_serial_number_by_port(device_address: str) -> Optional[str]:
