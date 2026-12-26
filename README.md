@@ -30,6 +30,10 @@ Depending on the backend you choose, you may need additional drivers:
 - **pyftdi**: Requires `libusb` installed on your system.
 - **mcp2200**: Uses HIDAPI (shared libraries are bundled for common platforms in `src/denkovi_relayboard/hid/bin`).
 
+## CI and Releases
+
+Pull requests to `main` run the test suite and build the package. To publish a GitHub Release, create and push a `vMAJOR.MINOR.PATCH` tag whose version matches `pyproject.toml`; the workflow attaches wheel and source distributions. Existing tags can also be published with the Release workflow's manual dispatch.
+
 ## Usage
 
 ### Python API
